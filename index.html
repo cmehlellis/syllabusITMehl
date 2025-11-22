@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELT102 Syllabus</title>
+
+<!-- jsPDF Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+  :root {
+    --primary-green: #2e7d32;
+    --secondary-green: #388e3c;
+    --accent-green: #e8f5e8;
+    --text-black: #000000;
+    --light-border: #e8f5e8;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background-color: #ffffff;
+    color: var(--text-black);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  header {
+    background-color: var(--primary-green);
+    color: white;
+    padding: 1.5rem;
+    text-align: center;
+  }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  section {
+    border: 2px solid var(--light-border);
+    border-radius: 8px;
+    padding: 1rem;
+    background-color: white;
+    transition: background-color 0.2s, border 0.2s;
+  }
+
+  h2 {
+    color: var(--primary-green);
+    margin-top: 0;
+  }
+
+  [contenteditable="true"] {
+    outline: none;
+  }
+
+  .editing {
+    background-color: var(--accent-green);
+    border-color: var(--secondary-green);
+  }
+
+  footer {
+    background-color: var(--primary-green);
+    color: white;
+    text-align: center;
+    padding: 1rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 1rem 0;
+  }
+
+  button {
+    background-color: var(--primary-green);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+
+  button:hover {
+    background-color: var(--secondary-green);
+  }
+
+  #status {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background-color: var(--secondary-green);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    display: none;
+    font-size: 0.9rem;
+  }
+
+  @media (max-width: 600px) {
+    main {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 contenteditable="true" data-field="title">ELT102: IT Essentials Syllabus (2025–26)</h1>
+  <p contenteditable="true" data-field="institution">Santa Clara High School</p>
+</header>
+
+<div class="controls">
+  <button id="toggleEdit">Toggle Edit Mode</button>
+  <button id="exportPDF">Download PDF</button>
+  <button id="exportJSON">Export JSON</button>
+  <input type="file" id="importJSON" accept=".json" style="display:none">
+  <button id="importBtn">Import JSON</button>
+</div>
+
+<main id="syllabus">
+  <section contenteditable="true" data-field="instructor">
+    <h2>Instructor Information</h2>
+    <p><strong>Instructor:</strong> Christina Mehl</p>
+    <p><strong>Email:</strong> cmehl@scusd.net</p>
+    <p><strong>Phone:</strong> 408.423.2744</p>
+  </section>
+
+  <section contenteditable="true" data-field="overview">
+    <h2>Course Overview</h2>
+    <p>This course covers the fundamentals of computer hardware, software, and IT concepts such as security, networking, and professionalism. Students will assemble, install, and troubleshoot systems while preparing for CompTIA A+ certification.</p>
+  </section>
+
+  <section contenteditable="true" data-field="objectives">
+    <h2>Curriculum Objectives</h2>
+    <ul>
+      <li>Build and repair computer systems</li>
+      <li>Install and manage operating systems</li>
+      <li>Configure networks and cloud connections</li>
+      <li>Secure and troubleshoot devices</li>
+    </ul>
+  </section>
+
+  <section contenteditable="true" data-field="grading">
+    <h2>Grading Policy</h2>
+    <ul>
+      <li>Chapter Assessments – 10%</li>
+      <li>Labs & Packet Tracers – 40%</li>
+      <li>Work-Based Learning – 30%</li>
+      <li>Final – 20%</li>
+    </ul>
+  </section>
+
+  <section contenteditable="true" data-field="policies">
+    <h2>Attendance & Policies</h2>
+    <p>Students must attend class regularly and meet all deadlines. Late work: -10% (1 day), -25% (2–7 days), -50% (8+ days).</p>
+  </section>
+
+  <section contenteditable="true" data-field="cellPolicy">
+    <h2>Cell Phone Policy</h2>
+    <p>Devices must be secured in Yondr pouches during school hours. Repeat violations result in progressive discipline.</p>
+  </section>
+</main>
+
+<div id="status">Saved</div>
+
+<footer>
+  <p>© 2025 Santa Clara High School | IT Essentials Program</p>
+</footer>
+
+<script>
+  const syllabus = document.getElementById('syllabus');
+  const toggleEditBtn = document.getElementById('toggleEdit');
+  const exportBtn = document.getElementById('exportPDF');
+  const exportJSONBtn = document.getElementById('exportJSON');
+  const importJSON = document.getElementById('importJSON');
+  const importBtn = document.getElementById('importBtn');
+  const statusBox = document.getElementById('status');
+  let editMode = true;
+
+  // Auto-save to localStorage
+  syllabus.addEventListener('input', () => {
+    saveToLocal();
+    showStatus('Saved');
+  });
+
+  // Toggle Edit Mode
+  toggleEditBtn.addEventListener('click', () => {
+    editMode = !editMode;
+    document.querySelectorAll('[contenteditable]').forEach(el => {
+      el.contentEditable = editMode;
+      el.classList.toggle('editing', editMode);
+    });
+    showStatus(editMode ? 'Edit Mode On' : 'Edit Mode Off');
+  });
+
+  // Save and Load from localStorage
+  function saveToLocal() {
+    const data = {};
+    document.querySelectorAll('[data-field]').forEach(el => {
+      data[el.dataset.field] = el.innerHTML;
+    });
+    localStorage.setItem('syllabusData', JSON.stringify(data));
+  }
+
+  function loadFromLocal() {
+    const saved = JSON.parse(localStorage.getItem('syllabusData'));
+    if (saved) {
+      for (const key in saved) {
+        const el = document.querySelector(`[data-field="${key}"]`);
+        if (el) el.innerHTML = saved[key];
+      }
+    }
+  }
+
+  // Status notification
+  function showStatus(msg) {
+    statusBox.textContent = msg;
+    statusBox.style.display = 'block';
+    setTimeout(() => statusBox.style.display = 'none', 2000);
+  }
+
+  // Export JSON
+  exportJSONBtn.addEventListener('click', () => {
+    const data = {};
+    document.querySelectorAll('[data-field]').forEach(el => {
+      data[el.dataset.field] = el.innerHTML;
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ELT102_Syllabus.json';
+    a.click();
+  });
+
+  // Import JSON
+  importBtn.addEventListener('click', () => importJSON.click());
+  importJSON.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target.result);
+        for (const key in data) {
+          const el = document.querySelector(`[data-field="${key}"]`);
+          if (el) el.innerHTML = data[key];
+        }
+        saveToLocal();
+        showStatus('JSON Imported');
+      } catch (err) {
+        alert('Error importing JSON file');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // PDF Download
+  exportBtn.addEventListener('click', () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    let y = 40;
+
+    doc.setFontSize(18);
+    doc.setTextColor(46, 125, 50);
+    doc.text(document.querySelector('[data-field="title"]').textContent, 40, y);
+    y += 20;
+    doc.setFontSize(12);
+    doc.text(document.querySelector('[data-field="institution"]').textContent, 40, y);
+    y += 30;
+
+    document.querySelectorAll('#syllabus section').forEach(section => {
+      const title = section.querySelector('h2').textContent;
+      const text = section.innerText.replace(title, '').trim();
+      doc.setFontSize(14);
+      doc.setTextColor(46, 125, 50);
+      doc.text(title, 40, y);
+      y += 18;
+      doc.setFontSize(11);
+      doc.setTextColor(0, 0, 0);
+      const lines = doc.splitTextToSize(text, 520);
+      if (y + lines.length * 14 > 720) {
+        doc.addPage();
+        y = 40;
+      }
+      doc.text(lines, 40, y);
+      y += lines.length * 14 + 10;
+    });
+
+    doc.save('ELT102_Syllabus.pdf');
+    showStatus('PDF Downloaded');
+  });
+
+  // Initialize
+  loadFromLocal();
+  showStatus('Loaded');
+</script>
+</body>
+</html>
